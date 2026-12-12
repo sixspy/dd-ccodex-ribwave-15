@@ -35,4 +35,17 @@ uvicorn ribwave.app:app --host 127.0.0.1 --port 15211
 - `POST /api/studio/decode`
 - `GET /api/studio/on-air`
 - `GET /api/studio/scrap`
+- `GET /api/studio/scrap/board` 废组匣看板：清零灯、待清/留痕计数、两册串混体检
+- `POST /api/studio/scrap/clear` 盖戳清匣留痕；串混存在时 409 硬拒，灯保持红
 - `GET /api/studio/power`
+
+## 切口 15：废组匣混读禁假绿清零
+
+控制标志字节（B 块 bit11 版本位）错乱的串界分组走甲路径硬拒：
+
+- 无状态守卫（`domain/waste_mix.py`）坐实回声对不上、校验偏移错位；
+- 串流守卫（`domain/stream_guard.py`）按库隔离，用同 PI 的 0A 轮发轨迹
+  识别「块 C 恰好撞 PI 回声」这类单帧不可辨的串界；
+- 串界帧只进废组匣（`FLAG_GARBLE`），正式播出册零增混入，推进用例另有兜底断言；
+- 清匣只盖 `cleared_at` 留痕、不碰播出槽，进程锁加同事务复核串行化并发验收，
+  待清票与播出槽串混时整笔 409、清零灯保持熄灭。

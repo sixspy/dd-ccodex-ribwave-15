@@ -195,6 +195,20 @@
       "af": [205, 205],
       "corrupt": true,
       "note": "末块校验被翻过"
+    },
+    {
+      "reel_no": "RW-SCRAP-15",
+      "minute": 20,
+      "pi_hex": "B812",
+      "version": "A",
+      "tp": 0,
+      "pty": 9,
+      "ms": 1,
+      "address": 0,
+      "chars": "HA",
+      "af": [184, 18],
+      "garble_flag": true,
+      "note": "控制标志字节错乱，A 组版本位被翻成 B，废组匣混读复现带"
     }
   ]
 }

@@ -226,6 +226,63 @@ textarea { min-height: 96px; resize: vertical; }
   font-size: 12px;
 }
 .empty { color: var(--muted); padding: 8px; }
+
+.scrap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-style: normal;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.lamp i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: none;
+}
+.lamp.green { color: var(--ok); border-color: var(--ok); }
+.lamp.green i {
+  background: var(--ok);
+  box-shadow: 0 0 10px rgba(143, 191, 154, 0.8);
+}
+.lamp.red { color: var(--coral); border-color: var(--coral); }
+.lamp.red i {
+  background: var(--coral);
+  box-shadow: 0 0 10px rgba(224, 122, 98, 0.8);
+}
+.mix-alarm {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--coral);
+  color: var(--coral);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.scrap-card.mixed { border-color: var(--coral); box-shadow: inset 3px 0 0 var(--coral); }
+.clear-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0 4px;
+  flex-wrap: wrap;
+}
+.clear-row button { padding: 8px 12px; font-size: 13px; }
+.clear-row button:disabled { opacity: 0.5; cursor: not-allowed; }
+.cleared-log { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.scrap-card.cleared { opacity: 0.65; }
 .sheet { min-height: 100%; }
 .book-grid, .scrap-grid {
   display: grid;

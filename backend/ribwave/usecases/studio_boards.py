@@ -55,6 +55,26 @@ class StudioBoards:
         with DeskConnection(self.settings.db_path) as con:
             return [ticket.as_dict() for ticket in self.scrap.list_recent(con)]
 
+    def scrap_board(self) -> dict:
+        """废组匣看板：待清票、留痕票、清零灯和两册串混体检。
+
+        绿灯只代表待清废票已经全部盖戳留痕，且没有任何一张废票的带轴
+        同时坐在播出槽上。串混存在或缺一票未清，灯都必须是红的。
+        """
+        with DeskConnection(self.settings.db_path) as con:
+            pending = [ticket.as_dict() for ticket in self.scrap.list_recent(con)]
+            cleared = [ticket.as_dict() for ticket in self.scrap.list_cleared(con)]
+            leaks = self.scrap.pending_air_leaks(con)
+        lamp = "green" if not pending and not leaks else "red"
+        return {
+            "lamp": lamp,
+            "pending_count": len(pending),
+            "cleared_count": len(cleared),
+            "air_leaks": [dict(row) for row in leaks],
+            "tickets": pending,
+            "cleared": cleared,
+        }
+
     def power_needles(self) -> list[dict]:
         with DeskConnection(self.settings.db_path) as con:
             return [needle.as_dict() for needle in self.power.list_latest(con)]

@@ -12,6 +12,7 @@ createApp({
     const reels = ref([]);
     const onAir = ref([]);
     const scrap = ref([]);
+    const scrapBoard = ref(null);
     const power = ref([]);
     const preview = ref(null);
     const selectedId = ref(0);
@@ -52,6 +53,7 @@ createApp({
       reels.value = await api("/api/studio/reels");
       onAir.value = await api("/api/studio/on-air");
       scrap.value = await api("/api/studio/scrap");
+      scrapBoard.value = await api("/api/studio/scrap/board");
       power.value = await api("/api/studio/power");
     }
 
@@ -133,6 +135,19 @@ createApp({
       }
     }
 
+    async function clearScrap() {
+      err.value = "";
+      busy.value = true;
+      try {
+        await api("/api/studio/scrap/clear", { method: "POST" });
+        await refresh();
+      } catch (error) {
+        err.value = error.message || "清匣没有完成";
+      } finally {
+        busy.value = false;
+      }
+    }
+
     onMounted(async () => {
       if (!token.value) return;
       try {
@@ -144,8 +159,8 @@ createApp({
     });
 
     return {
-      token, user, badge, pin, err, busy, reels, onAir, scrap, power,
-      preview, selectedId, form, doLogin, logout, pick, decode, push,
+      token, user, badge, pin, err, busy, reels, onAir, scrap, scrapBoard, power,
+      preview, selectedId, form, doLogin, logout, pick, decode, push, clearScrap,
     };
   },
   template: `
@@ -185,7 +200,14 @@ createApp({
           @decode="decode"
           @push="push"
         ></block-deck>
-        <meter-rail :power="power" :on-air="onAir" :scrap="scrap"></meter-rail>
+        <meter-rail
+          :power="power"
+          :on-air="onAir"
+          :scrap="scrap"
+          :scrap-board="scrapBoard"
+          :busy="busy"
+          @clear-scrap="clearScrap"
+        ></meter-rail>
       </main>
     </div>
   `,

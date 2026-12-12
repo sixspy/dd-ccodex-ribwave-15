@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from ribwave.config import Settings, isoformat
 from ribwave.domain.clock_group import date_to_mjd
 from ribwave.domain.group_codec import GroupCodec
+from ribwave.domain.stream_guard import SHARED_GUARDS
 from ribwave.repos.base import DeskConnection
 from ribwave.repos.pi_repo import PiRepo
 from ribwave.repos.power_repo import PowerRepo
@@ -29,6 +30,8 @@ class BootDesk:
         with DeskConnection(self.settings.db_path) as con:
             if self.staff.count(con) > 0:
                 return
+            # 新台冷启动：清掉同路径可能残留的串流轨迹，避免上一班的观测串班。
+            SHARED_GUARDS.reset(self.settings.db_path)
             payload = self._read_fixture()
             for person in payload["staff"]:
                 self.staff.insert(
@@ -83,6 +86,10 @@ class BootDesk:
             rendered = self.codec.render(group)
             if spec.get("corrupt"):
                 rendered = self.codec.corrupt_check(rendered, index=int(spec.get("corrupt_index", 3)))
+            if spec.get("garble_flag"):
+                # 控制标志字节错乱：翻 B 块 bit11（组型版本位），16 字现算
+                # 报文没有自带校验兜底，最容易把废组块串进正式播出视图。
+                rendered = _garble_version_flag(rendered)
             moment = isoformat(base + timedelta(minutes=int(spec.get("minute", 0))))
             self.submit.push(
                 badge=str(spec.get("badge") or "rib01"),
@@ -134,3 +141,16 @@ class BootDesk:
             af_pair=pair,
             chars=str(spec.get("chars") or "  "),
         )
+
+
+def _garble_version_flag(rendered: str) -> str:
+    """翻 B 块信息字的 bit11（A/B 版本控制标志），校验字保持原样。"""
+    from ribwave.domain.group_codec import normalize_hex
+
+    normalized = normalize_hex(rendered)
+    if len(normalized) not in (28, 32):
+        raise ValueError("只有带校验字的报文才能定点翻乱版本标志位")
+    step = 7 if len(normalized) == 28 else 8
+    start = step
+    word = int(normalized[start : start + 4], 16) ^ 0x0800
+    return normalized[:start] + f"{word:04X}" + normalized[start + 4 :]

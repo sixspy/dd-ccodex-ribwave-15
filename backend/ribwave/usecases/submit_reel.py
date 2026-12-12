@@ -56,6 +56,11 @@ class SubmitReel:
             aired = None
             piled = None
             if view["airable"]:
+                # 甲路径兜底：带 FLAG_GARBLE 判语的串界帧永远不许进播出槽，
+                # 即使上游判据以后被改松，这里也只认废组匣一条路。
+                codes = {str(item.get("code")) for item in view.get("reasons", [])}
+                if "FLAG_GARBLE" in codes:
+                    raise DeskFault(409, "控制标志串界帧只能进废组匣，播出槽拒收")
                 slot = self.air.place(
                     con,
                     {

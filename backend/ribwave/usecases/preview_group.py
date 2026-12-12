@@ -9,6 +9,8 @@ from __future__ import annotations
 from ribwave.config import Settings
 from ribwave.domain.group_codec import CodecError, GroupCodec, normalize_hex
 from ribwave.domain.models import Reason
+from ribwave.domain.stream_guard import SHARED_GUARDS
+from ribwave.domain.waste_mix import classify as classify_waste_mix
 from ribwave.repos.base import DeskConnection
 from ribwave.repos.pi_repo import PiRepo
 from ribwave.repos.power_repo import PowerRepo
@@ -26,7 +28,7 @@ class PreviewGroup:
         self.programs = PiRepo()
         self.power = PowerRepo()
 
-    def run(self, con: DeskConnection, hex_body: str) -> dict:
+    def run(self, con: DeskConnection, hex_body: str, *, track: bool = True) -> dict:
         normalized = normalize_hex(hex_body)
         try:
             group = self.codec.parse(hex_body)
@@ -38,7 +40,12 @@ class PreviewGroup:
                 uecp=extra.get("uecp"),
             )
         reading = self.codec.interpret(group)
-        reasons = list(reading["reasons"])
+        reasons = classify_waste_mix(group, list(reading["reasons"]))
+        if track and not any(reason.code == "FLAG_GARBLE" for reason in reasons):
+            guard = SHARED_GUARDS.for_path(con.path)
+            stream_reason = guard.inspect(group)
+            if stream_reason is not None:
+                reasons.insert(0, stream_reason)
         program = None if group.pi == 0 else self.programs.get(con, group.pi_hex)
         needle_view = None
         if group.pi != 0 and program is None:

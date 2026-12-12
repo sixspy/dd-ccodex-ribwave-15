@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS reject_pile (
     pi_hex TEXT NOT NULL,
     hex_body TEXT NOT NULL,
     piled_at TEXT NOT NULL,
+    cleared_at TEXT,
     FOREIGN KEY (reel_id) REFERENCES incoming_reels(id)
 );
 
@@ -99,7 +100,20 @@ CREATE INDEX IF NOT EXISTS ix_reels_time ON incoming_reels(received_at);
 CREATE INDEX IF NOT EXISTS ix_air_pi ON on_air_slots(pi_hex, aired_at);
 CREATE INDEX IF NOT EXISTS ix_session_exp ON session_tokens(expires_at);
 CREATE INDEX IF NOT EXISTS ix_power_site ON tx_power(site_code, sampled_at);
+CREATE INDEX IF NOT EXISTS ix_pile_pending ON reject_pile(cleared_at);
 """
+
+# 老库平滑升级：表已经存在时 CREATE TABLE 不会补列，按表信息幂等加列。
+COLUMN_MIGRATIONS = (
+    ("reject_pile", "cleared_at", "ALTER TABLE reject_pile ADD COLUMN cleared_at TEXT"),
+)
+
+
+def _migrate(con: sqlite3.Connection) -> None:
+    for table, column, ddl in COLUMN_MIGRATIONS:
+        existing = {row[1] for row in con.execute(f"PRAGMA table_info({table})")}
+        if existing and column not in existing:
+            con.execute(ddl)
 
 
 def row_dict(row: sqlite3.Row | None) -> dict | None:
@@ -119,6 +133,7 @@ class DeskConnection:
         self._con.row_factory = sqlite3.Row
         self._con.execute("PRAGMA foreign_keys = ON")
         self._con.executescript(SCHEMA)
+        _migrate(self._con)
         return self
 
     def __exit__(self, exc_type, exc, tb) -> bool:

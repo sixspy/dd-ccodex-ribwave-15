@@ -16,6 +16,7 @@ from ribwave.api.schemas import DecodeBody, LoginBody, PushBody
 from ribwave.config import Settings, load_settings
 from ribwave.repos.base import DeskConnection
 from ribwave.usecases.boot_desk import BootDesk
+from ribwave.usecases.clear_scrap import ClearScrap
 from ribwave.usecases.faults import DeskFault
 from ribwave.usecases.login_staff import LoginStaff
 from ribwave.usecases.preview_group import PreviewGroup
@@ -31,6 +32,7 @@ def build_router(settings: Settings):
     preview = PreviewGroup(settings)
     submit = SubmitReel(settings)
     boards = StudioBoards(settings)
+    clear_scrap = ClearScrap(settings)
 
     @router.post("/api/studio/login")
     def studio_login(body: LoginBody) -> dict:
@@ -70,6 +72,19 @@ def build_router(settings: Settings):
     def studio_scrap(staff: dict = Depends(require_staff)) -> list:
         del staff
         return boards.scrap_pile()
+
+    @router.get("/api/studio/scrap/board")
+    def studio_scrap_board(staff: dict = Depends(require_staff)) -> dict:
+        del staff
+        return boards.scrap_board()
+
+    @router.post("/api/studio/scrap/clear")
+    def studio_scrap_clear(staff: dict = Depends(require_staff)) -> dict:
+        del staff
+        try:
+            return clear_scrap.run()
+        except DeskFault as exc:
+            raise HTTPException(exc.status, exc.text) from exc
 
     @router.get("/api/studio/power")
     def studio_power(staff: dict = Depends(require_staff)) -> list:
